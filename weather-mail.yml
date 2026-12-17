@@ -1,0 +1,31 @@
+name: Daily weather and news mail
+
+on:
+  schedule:
+    # Starts early because GitHub can delay scheduled runs; the script waits for SEND_AT
+    - cron: "33 6 * * *"
+      timezone: "Asia/Kolkata"
+  workflow_dispatch:   # "Run workflow" button: sends immediately
+
+permissions:
+  contents: read
+
+concurrency:
+  group: weather-mail
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install requests==2.32.4
+      - run: python app.py
+        env:
+          SEND_AT: ${{ github.event_name == 'schedule' && '07:00' || '' }}
+          GMAIL_ADDRESS: ${{ secrets.GMAIL_ADDRESS }}
+          GMAIL_APP_PASSWORD: ${{ secrets.GMAIL_APP_PASSWORD }}
+          MAIL_TO: ${{ secrets.MAIL_TO }}
